@@ -11,3 +11,6 @@ router = APIRouter()
 def health(db: Session = Depends(get_db)):
     db.execute(text("SELECT 1"))
     return {"status": "ok", "database": "ok"}
+
+def test_function():
+    print("This is a test functoin in health.py")
