@@ -12,4 +12,14 @@ void main() {
     expect(find.text('university selection platform'), findsOneWidget);
     expect(find.text('Vibe. Mode. Life.'), findsOneWidget);
   });
+
+  testWidgets('Show options opens the catalog', (WidgetTester tester) async {
+    await tester.pumpWidget(const MyApp());
+
+    await tester.tap(find.text('Show options'));
+    await tester.pump(); // start the page transition
+    await tester.pump(const Duration(seconds: 1)); // finish it
+
+    expect(find.text('Programs'), findsOneWidget);
+  });
 }

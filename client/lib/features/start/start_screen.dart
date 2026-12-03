@@ -1,3 +1,4 @@
+import 'package:client/features/catalog/catalog_screen.dart';
 import 'package:client/features/start/selector_button.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,12 +13,12 @@ class StartScreen extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           Image.asset('assets/images/start_background.jpg', fit: BoxFit.cover),
-          const SafeArea(
+          SafeArea(
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
               child: Column(
                 children: [
-                  Text(
+                  const Text(
                     'PLGRM',
                     style: TextStyle(
                       color: Colors.white,
@@ -25,12 +26,12 @@ class StartScreen extends StatelessWidget {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  Text(
+                  const Text(
                     'university selection platform',
                     style: TextStyle(color: Colors.white, fontSize: 16),
                   ),
-                  Spacer(),
-                  Text(
+                  const Spacer(),
+                  const Text(
                     'Vibe. Mode. Life.',
                     style: TextStyle(
                       color: Colors.white,
@@ -38,8 +39,8 @@ class StartScreen extends StatelessWidget {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  SizedBox(height: 32),
-                  Row(
+                  const SizedBox(height: 32),
+                  const Row(
                     children: [
                       Expanded(
                         child: SelectorButton(
@@ -55,6 +56,31 @@ class StartScreen extends StatelessWidget {
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.black,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                      ),
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (context) => const CatalogScreen(),
+                          ),
+                        );
+                      },
+                      child: const Text(
+                        'Show options',
+                        style: TextStyle(fontSize: 16),
+                      ),
+                    ),
                   ),
                 ],
               ),
