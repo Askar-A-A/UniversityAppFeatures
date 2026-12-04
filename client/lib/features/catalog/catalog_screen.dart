@@ -3,7 +3,10 @@ import 'package:client/features/catalog/program.dart';
 import 'package:material_ui/material_ui.dart';
 
 class CatalogScreen extends StatefulWidget {
-  const CatalogScreen({super.key});
+  const CatalogScreen({super.key, this.countryCodes = const []});
+
+  /// Empty = all countries.
+  final List<String> countryCodes;
 
   @override
   State<CatalogScreen> createState() => _CatalogScreenState();
@@ -15,7 +18,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   @override
   void initState() {
     super.initState();
-    _programsFuture = fetchPrograms();
+    _programsFuture = fetchPrograms(countryCodes: widget.countryCodes);
   }
 
   @override
