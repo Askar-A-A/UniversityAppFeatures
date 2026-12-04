@@ -1,7 +1,12 @@
-from sqlalchemy import ForeignKey, String
+from sqlalchemy import JSON, ForeignKey, String, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+
+
+def json_list() -> Mapped[list]:
+    """Колонка-список: всегда [], никогда null (так в контракте)."""
+    return mapped_column(JSON, default=list, server_default=text("'[]'"))
 
 
 class Country(Base):
@@ -23,6 +28,7 @@ class University(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(200))
+    website: Mapped[str | None] = mapped_column(String(500))
 
 
 class Campus(Base):
@@ -33,8 +39,15 @@ class Campus(Base):
     university_id: Mapped[int] = mapped_column(ForeignKey("universities.id"))
     country_code: Mapped[str] = mapped_column(ForeignKey("countries.code"))
 
+    # Life: климат и город относятся к кампусу, а не к программе
+    seasons: Mapped[list] = json_list()
+    nature: Mapped[list] = json_list()
+    city_type: Mapped[str | None] = mapped_column(String(100))
+    description: Mapped[str | None] = mapped_column(String(200))
+
     university: Mapped[University] = relationship()
     country: Mapped[Country] = relationship()
+
 
 class Photo(Base):
     __tablename__ = "photos"
@@ -43,7 +56,20 @@ class Photo(Base):
     program_id: Mapped[int] = mapped_column(ForeignKey("programs.id"))
     url: Mapped[str] = mapped_column(String(500))
     position: Mapped[int] = mapped_column(default=0)
-    
+
+
+class AdmissionRequirement(Base):
+    __tablename__ = "admission_requirements"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    program_id: Mapped[int] = mapped_column(ForeignKey("programs.id"))
+    code: Mapped[str] = mapped_column(String(50))
+    label: Mapped[str] = mapped_column(String(100))
+    value: Mapped[str | None] = mapped_column(String(200))  # что показать
+    numeric_value: Mapped[float | None]  # по чему фильтровать (IELTS, SAT)
+    position: Mapped[int] = mapped_column(default=0)
+
+
 class Program(Base):
     __tablename__ = "programs"
 
@@ -51,17 +77,39 @@ class Program(Base):
     program_name: Mapped[str] = mapped_column(String(200))
     campus_id: Mapped[int] = mapped_column(ForeignKey("campuses.id"))
     field_id: Mapped[str] = mapped_column(ForeignKey("fields.id"))
+    degree: Mapped[str | None] = mapped_column(String(20))
+    apply_url: Mapped[str | None] = mapped_column(String(500))
 
     qs_subject: Mapped[str | None] = mapped_column(String(200))
     qs_year: Mapped[int | None]
     qs_rank_min: Mapped[int | None]
     qs_rank_max: Mapped[int | None]
-    cost_amount: Mapped[int | None]
+
+    # стоимость за год, всё в одной валюте
+    cost_tuition: Mapped[int | None]
+    cost_food_transport: Mapped[int | None]
+    cost_housing: Mapped[int | None]
     cost_currency: Mapped[str | None] = mapped_column(String(3))
+
+    mode: Mapped[str | None] = mapped_column(String(20))
+    study_hours_per_week: Mapped[int | None]
+    holidays_weeks_per_year: Mapped[int | None]
+    duration_years: Mapped[int | None]
+
+    housing: Mapped[str | None] = mapped_column(String(20))
+    vibe_title: Mapped[str | None] = mapped_column(String(200))
+    vibe_imdb_url: Mapped[str | None] = mapped_column(String(500))
+    alumni: Mapped[list] = json_list()
+    future: Mapped[list] = json_list()
 
     campus: Mapped[Campus] = relationship()
     field: Mapped[FieldOfStudy] = relationship()
     photo_rows: Mapped[list[Photo]] = relationship(order_by=Photo.position)
+    admission: Mapped[list[AdmissionRequirement]] = relationship(
+        order_by=AdmissionRequirement.position
+    )
+
+    # ---- всё ниже: сборка кусков для JSON ----
 
     @property
     def university(self) -> University:
@@ -76,6 +124,10 @@ class Program(Base):
         return self.campus.city
 
     @property
+    def photos(self) -> list[str]:
+        return [photo.url for photo in self.photo_rows]
+
+    @property
     def qs(self) -> dict | None:
         if self.qs_rank_min is None:
             return None
@@ -85,12 +137,50 @@ class Program(Base):
             "rank": {"min": self.qs_rank_min, "max": self.qs_rank_max},
         }
 
-    @property
-    def cost_per_year(self) -> dict | None:
-        if self.cost_amount is None:
+    def _money(self, amount: int | None) -> dict | None:
+        if amount is None or self.cost_currency is None:
             return None
-        return {"amount": self.cost_amount, "currency": self.cost_currency}
+        return {"amount": amount, "currency": self.cost_currency}
 
     @property
-    def photos(self) -> list[str]:
-        return [photo.url for photo in self.photo_rows]
+    def cost_per_year(self) -> dict | None:
+        """Итог. Если хоть одной части нет, итога нет: неполная сумма врёт."""
+        parts = (self.cost_tuition, self.cost_food_transport, self.cost_housing)
+        if any(part is None for part in parts):
+            return None
+        return self._money(sum(parts))
+
+    @property
+    def cost(self) -> dict:
+        return {
+            "tuition": self._money(self.cost_tuition),
+            "food_transport": self._money(self.cost_food_transport),
+            "housing": self._money(self.cost_housing),
+            "total": self.cost_per_year,
+        }
+
+    @property
+    def vibe(self) -> dict | None:
+        if self.vibe_title is None:
+            return None
+        return {"title": self.vibe_title, "imdb_url": self.vibe_imdb_url}
+
+    @property
+    def life(self) -> dict:
+        return {
+            "seasons": self.campus.seasons,
+            "nature": self.campus.nature,
+            "city_type": self.campus.city_type,
+            "campus": self.campus.description,
+            "housing": self.housing,
+            "vibe": self.vibe,
+        }
+
+    @property
+    def mode_details(self) -> dict:
+        return {
+            "category": self.mode,
+            "study_hours_per_week": self.study_hours_per_week,
+            "holidays_weeks_per_year": self.holidays_weeks_per_year,
+            "duration_years": self.duration_years,
+        }
