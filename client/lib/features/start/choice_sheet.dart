@@ -2,20 +2,52 @@ import 'package:client/features/catalog/catalog_api.dart';
 import 'package:client/features/catalog/catalog_options.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Bottom sheet for choosing countries.
-/// Closes with the chosen countries (empty list = all countries),
-/// or with null when dismissed without pressing Done.
-class CountrySheet extends StatefulWidget {
-  const CountrySheet({super.key, this.initialCodes = const {}});
+/// One option in a picker: [id] goes to the server, [name] is shown.
+class Choice {
+  const Choice({required this.id, required this.name});
 
-  /// Codes that are already ticked when the sheet opens.
-  final Set<String> initialCodes;
-
-  @override
-  State<CountrySheet> createState() => _CountrySheetState();
+  final String id;
+  final String name;
 }
 
-class _CountrySheetState extends State<CountrySheet> {
+/// Which list from /catalog/options a picker shows.
+typedef ChoicesOf = List<Choice> Function(CatalogOptions options);
+
+List<Choice> countryChoices(CatalogOptions options) => [
+  for (final c in options.countries) Choice(id: c.code, name: c.name),
+];
+
+List<Choice> fieldChoices(CatalogOptions options) => [
+  for (final f in options.fields) Choice(id: f.id, name: f.name),
+];
+
+/// Bottom sheet with checkboxes, used for both Country and Field.
+/// Closes with the chosen items (empty list = all),
+/// or with null when dismissed without pressing Done.
+class ChoiceSheet extends StatefulWidget {
+  const ChoiceSheet({
+    super.key,
+    required this.title,
+    required this.allLabel,
+    required this.choicesOf,
+    this.initialIds = const {},
+  });
+
+  final String title;
+
+  /// Text of the reset button, e.g. "All countries".
+  final String allLabel;
+
+  final ChoicesOf choicesOf;
+
+  /// Ids that are already ticked when the sheet opens.
+  final Set<String> initialIds;
+
+  @override
+  State<ChoiceSheet> createState() => _ChoiceSheetState();
+}
+
+class _ChoiceSheetState extends State<ChoiceSheet> {
   late final Future<CatalogOptions> _optionsFuture;
   late final Set<String> _selected;
 
@@ -23,7 +55,7 @@ class _CountrySheetState extends State<CountrySheet> {
   void initState() {
     super.initState();
     _optionsFuture = fetchCatalogOptions();
-    _selected = {...widget.initialCodes}; // a copy, so Cancel changes nothing
+    _selected = {...widget.initialIds}; // a copy, so closing changes nothing
   }
 
   @override
@@ -42,13 +74,13 @@ class _CountrySheetState extends State<CountrySheet> {
                 child: Padding(
                   padding: const EdgeInsets.all(24),
                   child: Text(
-                    'Could not load countries:\n${snapshot.error}',
+                    'Could not load options:\n${snapshot.error}',
                     textAlign: TextAlign.center,
                   ),
                 ),
               );
             }
-            final countries = snapshot.data!.countries;
+            final choices = widget.choicesOf(snapshot.data!);
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -56,10 +88,10 @@ class _CountrySheetState extends State<CountrySheet> {
                   padding: const EdgeInsets.fromLTRB(16, 16, 8, 8),
                   child: Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Country',
-                          style: TextStyle(
+                          widget.title,
+                          style: const TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
                           ),
@@ -67,25 +99,25 @@ class _CountrySheetState extends State<CountrySheet> {
                       ),
                       TextButton(
                         onPressed: () => setState(_selected.clear),
-                        child: const Text('All countries'),
+                        child: Text(widget.allLabel),
                       ),
                     ],
                   ),
                 ),
                 Expanded(
                   child: ListView.builder(
-                    itemCount: countries.length,
+                    itemCount: choices.length,
                     itemBuilder: (context, index) {
-                      final country = countries[index];
+                      final choice = choices[index];
                       return CheckboxListTile(
-                        title: Text(country.name),
-                        value: _selected.contains(country.code),
+                        title: Text(choice.name),
+                        value: _selected.contains(choice.id),
                         onChanged: (checked) {
                           setState(() {
                             if (checked == true) {
-                              _selected.add(country.code);
+                              _selected.add(choice.id);
                             } else {
-                              _selected.remove(country.code);
+                              _selected.remove(choice.id);
                             }
                           });
                         },
@@ -97,8 +129,8 @@ class _CountrySheetState extends State<CountrySheet> {
                   padding: const EdgeInsets.all(16),
                   child: FilledButton(
                     onPressed: () {
-                      final chosen = countries
-                          .where((c) => _selected.contains(c.code))
+                      final chosen = choices
+                          .where((c) => _selected.contains(c.id))
                           .toList();
                       Navigator.of(context).pop(chosen);
                     },

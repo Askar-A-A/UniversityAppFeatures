@@ -30,3 +30,33 @@ class Program {
     );
   }
 }
+
+/// One page of GET /programs: counters for the whole result + this page's items.
+class ProgramPage {
+  const ProgramPage({
+    required this.totalPrograms,
+    required this.totalUniversities,
+    required this.limit,
+    required this.offset,
+    required this.items,
+  });
+
+  final int totalPrograms;
+  final int totalUniversities;
+  final int limit;
+  final int offset;
+  final List<Program> items;
+
+  factory ProgramPage.fromJson(Map<String, dynamic> json) {
+    final rawItems = json['items'] as List;
+    return ProgramPage(
+      totalPrograms: json['total_programs'] as int,
+      totalUniversities: json['total_universities'] as int,
+      limit: json['limit'] as int,
+      offset: json['offset'] as int,
+      items: rawItems
+          .map((item) => Program.fromJson(item as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}

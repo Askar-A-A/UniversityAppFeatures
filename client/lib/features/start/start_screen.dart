@@ -1,6 +1,5 @@
-import 'package:client/features/catalog/catalog_options.dart';
 import 'package:client/features/catalog/catalog_screen.dart';
-import 'package:client/features/start/country_sheet.dart';
+import 'package:client/features/start/choice_sheet.dart';
 import 'package:client/features/start/selector_button.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,31 +11,58 @@ class StartScreen extends StatefulWidget {
 }
 
 class _StartScreenState extends State<StartScreen> {
-  /// Chosen countries. Empty = all countries.
-  List<Country> _countries = [];
+  /// Chosen countries and fields. Empty = all.
+  List<Choice> _countries = [];
+  List<Choice> _fields = [];
 
-  String get _countryLabel {
-    if (_countries.isEmpty) return 'Country';
-    if (_countries.length == 1) return _countries.first.name;
-    return '${_countries.length} countries';
+  /// Opens a picker; returns null if it was closed without Done.
+  Future<List<Choice>?> _pick({
+    required String title,
+    required String allLabel,
+    required ChoicesOf choicesOf,
+    required List<Choice> current,
+  }) {
+    return showModalBottomSheet<List<Choice>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => ChoiceSheet(
+        title: title,
+        allLabel: allLabel,
+        choicesOf: choicesOf,
+        initialIds: current.map((c) => c.id).toSet(),
+      ),
+    );
   }
 
   Future<void> _chooseCountries() async {
-    final chosen = await showModalBottomSheet<List<Country>>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) =>
-          CountrySheet(initialCodes: _countries.map((c) => c.code).toSet()),
+    final chosen = await _pick(
+      title: 'Country',
+      allLabel: 'All countries',
+      choicesOf: countryChoices,
+      current: _countries,
     );
     if (chosen == null) return; // closed without Done: keep the old choice
     setState(() => _countries = chosen);
   }
 
+  Future<void> _chooseFields() async {
+    final chosen = await _pick(
+      title: 'Field',
+      allLabel: 'All fields',
+      choicesOf: fieldChoices,
+      current: _fields,
+    );
+    if (chosen == null) return;
+    setState(() => _fields = chosen);
+  }
+
   void _showOptions() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (context) =>
-            CatalogScreen(countryCodes: _countries.map((c) => c.code).toList()),
+        builder: (context) => CatalogScreen(
+          countryCodes: _countries.map((c) => c.id).toList(),
+          fieldIds: _fields.map((f) => f.id).toList(),
+        ),
       ),
     );
   }
@@ -81,15 +107,24 @@ class _StartScreenState extends State<StartScreen> {
                       Expanded(
                         child: SelectorButton(
                           icon: Icons.location_on_outlined,
-                          label: _countryLabel,
+                          label: choiceLabel(
+                            _countries,
+                            empty: 'Country',
+                            many: 'countries',
+                          ),
                           onTap: _chooseCountries,
                         ),
                       ),
                       const SizedBox(width: 12),
-                      const Expanded(
+                      Expanded(
                         child: SelectorButton(
                           icon: Icons.school_outlined,
-                          label: 'Field',
+                          label: choiceLabel(
+                            _fields,
+                            empty: 'Field',
+                            many: 'fields',
+                          ),
+                          onTap: _chooseFields,
                         ),
                       ),
                     ],
@@ -121,4 +156,15 @@ class _StartScreenState extends State<StartScreen> {
       ),
     );
   }
+}
+
+/// Text on a picker button: "Country", "Belgium" or "2 countries".
+String choiceLabel(
+  List<Choice> chosen, {
+  required String empty,
+  required String many,
+}) {
+  if (chosen.isEmpty) return empty;
+  if (chosen.length == 1) return chosen.first.name;
+  return '${chosen.length} $many';
 }

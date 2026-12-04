@@ -6,21 +6,24 @@ import 'package:client/features/catalog/program.dart';
 
 const baseUrl = 'http://localhost:8000';
 
-/// [countryCodes] empty = all countries.
-Future<List<Program>> fetchPrograms({
+/// Empty [countryCodes] / [fieldIds] = no filter (all).
+/// The server returns at most 20 programs per page by default.
+Future<ProgramPage> fetchPrograms({
   List<String> countryCodes = const [],
+  List<String> fieldIds = const [],
 }) async {
-  final uri = Uri.parse('$baseUrl/programs').replace(
-    queryParameters: countryCodes.isEmpty ? null : {'country': countryCodes},
-  );
+  final query = <String, List<String>>{
+    if (countryCodes.isNotEmpty) 'country': countryCodes,
+    if (fieldIds.isNotEmpty) 'field': fieldIds,
+  };
+  final uri = Uri.parse('$baseUrl/programs')
+      .replace(queryParameters: query.isEmpty ? null : query);
   final response = await http.get(uri);
   if (response.statusCode != 200) {
     throw Exception('Ошибка сервера: ${response.statusCode}');
   }
-  final list = jsonDecode(response.body) as List;
-  return list
-      .map((item) => Program.fromJson(item as Map<String, dynamic>))
-      .toList();
+  final json = jsonDecode(response.body) as Map<String, dynamic>;
+  return ProgramPage.fromJson(json);
 }
 
 Future<CatalogOptions> fetchCatalogOptions() async {
