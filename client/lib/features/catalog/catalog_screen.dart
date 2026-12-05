@@ -1,5 +1,6 @@
 import 'package:client/features/catalog/catalog_api.dart';
 import 'package:client/features/catalog/program.dart';
+import 'package:client/features/catalog/program_detail_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 class CatalogScreen extends StatefulWidget {
@@ -74,6 +75,16 @@ class _CatalogScreenState extends State<CatalogScreen> {
                           return ListTile(
                             title: Text(program.programName),
                             subtitle: Text(program.university.name),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (context) => ProgramDetailScreen(
+                                    programId: program.id,
+                                  ),
+                                ),
+                              );
+                            },
                           );
                         },
                       ),

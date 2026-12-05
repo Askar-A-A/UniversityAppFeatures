@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:client/features/catalog/catalog_screen.dart';
+import 'package:client/features/catalog/program.dart';
+import 'package:client/features/catalog/program_detail_screen.dart';
 import 'package:client/features/start/choice_sheet.dart';
 import 'package:client/features/start/start_screen.dart';
 import 'package:client/main.dart';
@@ -41,5 +43,24 @@ void main() {
     expect(label([]), 'Country');
     expect(label([be]), 'Belgium');
     expect(label([be, gb]), '2 countries');
+  });
+
+  test('QS label', () {
+    expect(
+      qsLabel(
+        const Qs(subject: 'Economics', year: 2026, rankMin: 25, rankMax: 25),
+      ),
+      'QS #25 · Economics 2026',
+    );
+    expect(
+      qsLabel(
+        const Qs(subject: 'Economics', year: 2026, rankMin: 51, rankMax: 100),
+      ),
+      'QS 51–100 · Economics 2026',
+    );
+    expect(
+      qsLabel(const Qs(subject: null, year: null, rankMin: 7, rankMax: 7)),
+      'QS #7',
+    );
   });
 }
