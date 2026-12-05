@@ -80,7 +80,12 @@ class _CatalogScreenState extends State<CatalogScreen> {
                               Navigator.of(context).push(
                                 MaterialPageRoute<void>(
                                   builder: (context) => ProgramDetailScreen(
-                                    programId: program.id,
+                                    // the whole list, so "Next university"
+                                    // knows what comes after this card
+                                    programIds: [
+                                      for (final p in programs) p.id,
+                                    ],
+                                    index: index,
                                   ),
                                 ),
                               );

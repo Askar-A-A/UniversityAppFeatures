@@ -63,4 +63,21 @@ void main() {
       'QS #7',
     );
   });
+
+  test('Money label', () {
+    expect(
+      moneyLabel(const Money(amount: 13800, currency: 'EUR')),
+      '13800 EUR',
+    );
+    expect(moneyLabel(null), '—');
+  });
+
+  test('Mode, units and housing labels', () {
+    expect(modeLabel('balanced'), 'Balanced');
+    expect(modeColor('smooth'), isNot(modeColor('focused')));
+    expect(unitLabel(25, 'h / week'), '25 h / week');
+    expect(unitLabel(null, 'years'), '—');
+    expect(housingLabel('not_guaranteed'), 'Not guaranteed');
+    expect(housingLabel(null), isNull);
+  });
 }
