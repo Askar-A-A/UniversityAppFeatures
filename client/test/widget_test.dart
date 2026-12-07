@@ -25,7 +25,7 @@ void main() {
     await tester.pump(); // start the page transition
     await tester.pump(const Duration(seconds: 1)); // finish it
 
-    expect(find.text('Programs'), findsOneWidget);
+    expect(find.byType(CatalogScreen), findsOneWidget);
   });
 
   test('Result count label', () {

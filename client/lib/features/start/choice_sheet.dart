@@ -145,3 +145,23 @@ class _ChoiceSheetState extends State<ChoiceSheet> {
     );
   }
 }
+
+/// Opens a [ChoiceSheet]; returns null if it was closed without Done.
+Future<List<Choice>?> pickChoices(
+  BuildContext context, {
+  required String title,
+  required String allLabel,
+  required ChoicesOf choicesOf,
+  required List<Choice> current,
+}) {
+  return showModalBottomSheet<List<Choice>>(
+    context: context,
+    isScrollControlled: true,
+    builder: (context) => ChoiceSheet(
+      title: title,
+      allLabel: allLabel,
+      choicesOf: choicesOf,
+      initialIds: current.map((c) => c.id).toSet(),
+    ),
+  );
+}

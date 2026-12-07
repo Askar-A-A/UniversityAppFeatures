@@ -2,23 +2,18 @@ import 'dart:convert'; // jsonDecode
 
 import 'package:http/http.dart' as http; // запросы
 import 'package:client/features/catalog/catalog_options.dart';
+import 'package:client/features/catalog/catalog_query.dart';
 import 'package:client/features/catalog/program.dart';
 import 'package:client/features/catalog/program_detail.dart';
 
 const baseUrl = 'http://localhost:8000';
 
-/// Empty [countryCodes] / [fieldIds] = no filter (all).
+/// One page of programs for [query], starting at [offset].
 /// The server returns at most 20 programs per page by default.
-Future<ProgramPage> fetchPrograms({
-  List<String> countryCodes = const [],
-  List<String> fieldIds = const [],
-}) async {
-  final query = <String, List<String>>{
-    if (countryCodes.isNotEmpty) 'country': countryCodes,
-    if (fieldIds.isNotEmpty) 'field': fieldIds,
-  };
+Future<ProgramPage> fetchPrograms(CatalogQuery query, {int offset = 0}) async {
+  final params = query.toQueryParameters(offset: offset);
   final uri = Uri.parse('$baseUrl/programs')
-      .replace(queryParameters: query.isEmpty ? null : query);
+      .replace(queryParameters: params.isEmpty ? null : params);
   final response = await http.get(uri);
   if (response.statusCode != 200) {
     throw Exception('Ошибка сервера: ${response.statusCode}');

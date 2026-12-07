@@ -22,15 +22,12 @@ class _StartScreenState extends State<StartScreen> {
     required ChoicesOf choicesOf,
     required List<Choice> current,
   }) {
-    return showModalBottomSheet<List<Choice>>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => ChoiceSheet(
-        title: title,
-        allLabel: allLabel,
-        choicesOf: choicesOf,
-        initialIds: current.map((c) => c.id).toSet(),
-      ),
+    return pickChoices(
+      context,
+      title: title,
+      allLabel: allLabel,
+      choicesOf: choicesOf,
+      current: current,
     );
   }
 
@@ -59,10 +56,8 @@ class _StartScreenState extends State<StartScreen> {
   void _showOptions() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (context) => CatalogScreen(
-          countryCodes: _countries.map((c) => c.id).toList(),
-          fieldIds: _fields.map((f) => f.id).toList(),
-        ),
+        builder: (context) =>
+            CatalogScreen(countries: _countries, fields: _fields),
       ),
     );
   }

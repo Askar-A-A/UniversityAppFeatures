@@ -54,6 +54,21 @@ class Qs {
   }
 }
 
+class Vibe {
+  const Vibe({required this.title, required this.imdbUrl});
+
+  final String title;
+  final String? imdbUrl;
+
+  factory Vibe.fromJson(Map<String, dynamic> json) {
+    return Vibe(
+      title: json['title'] as String,
+      imdbUrl: json['imdb_url'] as String?,
+    );
+  }
+}
+
+/// One university–program pair in the result list (a short card).
 class Program {
   const Program({
     required this.id,
@@ -61,6 +76,12 @@ class Program {
     required this.university,
     required this.qs,
     required this.costPerYear,
+    this.degree,
+    this.countryName = '',
+    this.city = '',
+    this.photos = const [],
+    this.vibe,
+    this.mode,
   });
 
   final int id;
@@ -72,6 +93,15 @@ class Program {
 
   /// null when the cost is not known yet.
   final Money? costPerYear;
+
+  final String? degree;
+  final String countryName;
+  final String city;
+  final List<String> photos;
+  final Vibe? vibe;
+
+  /// "smooth", "balanced", "focused" or null.
+  final String? mode;
 
   factory Program.fromJson(Map<String, dynamic> json) {
     return Program(
@@ -86,6 +116,14 @@ class Program {
       costPerYear: json['cost_per_year'] == null
           ? null
           : Money.fromJson(json['cost_per_year'] as Map<String, dynamic>),
+      degree: json['degree'] as String?,
+      countryName: (json['country'] as Map<String, dynamic>)['name'] as String,
+      city: json['city'] as String,
+      photos: List<String>.from(json['photos'] as List),
+      vibe: json['vibe'] == null
+          ? null
+          : Vibe.fromJson(json['vibe'] as Map<String, dynamic>),
+      mode: json['mode'] as String?,
     );
   }
 }

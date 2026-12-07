@@ -125,20 +125,6 @@ class Season {
 }
 
 /// A film that shows the place's atmosphere.
-class Vibe {
-  const Vibe({required this.title, required this.imdbUrl});
-
-  final String title;
-  final String? imdbUrl;
-
-  factory Vibe.fromJson(Map<String, dynamic> json) {
-    return Vibe(
-      title: json['title'] as String,
-      imdbUrl: json['imdb_url'] as String?,
-    );
-  }
-}
-
 /// The Mode section. Every value may be unknown.
 class ModeInfo {
   const ModeInfo({

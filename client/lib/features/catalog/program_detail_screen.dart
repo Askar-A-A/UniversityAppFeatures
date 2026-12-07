@@ -1,4 +1,5 @@
 import 'package:client/features/catalog/catalog_api.dart';
+import 'package:client/features/catalog/photo_gallery.dart';
 import 'package:client/features/catalog/program.dart';
 import 'package:client/features/catalog/program_detail.dart';
 import 'package:material_ui/material_ui.dart';
@@ -72,7 +73,10 @@ class _ProgramDetailScreenState extends State<ProgramDetailScreen> {
           final cost = detail.cost;
           return ListView(
             children: [
-              _Gallery(photos: detail.photos),
+              AspectRatio(
+                aspectRatio: 4 / 3,
+                child: PhotoGallery(photos: detail.photos),
+              ),
               _Header(detail: detail),
               _LifeSection(life: detail.life),
               if (hasAnyMode(detail.mode)) _ModeSection(mode: detail.mode),
@@ -130,72 +134,6 @@ class _LoadError extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Photos swiped sideways; dots show which one is active.
-class _Gallery extends StatefulWidget {
-  const _Gallery({required this.photos});
-
-  final List<String> photos;
-
-  @override
-  State<_Gallery> createState() => _GalleryState();
-}
-
-class _GalleryState extends State<_Gallery> {
-  int _page = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    const placeholder = ColoredBox(
-      color: Color(0xFFE0E0E0),
-      child: Center(child: Icon(Icons.school_outlined, size: 48)),
-    );
-    final photos = widget.photos;
-    return AspectRatio(
-      aspectRatio: 4 / 3,
-      child: photos.isEmpty
-          ? placeholder
-          : Stack(
-              fit: StackFit.expand,
-              children: [
-                PageView.builder(
-                  itemCount: photos.length,
-                  onPageChanged: (page) => setState(() => _page = page),
-                  itemBuilder: (context, index) => Image.network(
-                    photos[index],
-                    fit: BoxFit.cover,
-                    // No internet or a broken link: show the placeholder.
-                    errorBuilder: (context, error, stackTrace) => placeholder,
-                  ),
-                ),
-                if (photos.length > 1)
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 12,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        for (var i = 0; i < photos.length; i++)
-                          Container(
-                            width: 8,
-                            height: 8,
-                            margin: const EdgeInsets.symmetric(horizontal: 3),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: i == _page
-                                  ? Colors.white
-                                  : Colors.white.withValues(alpha: 0.45),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
     );
   }
 }
@@ -440,7 +378,7 @@ class _ModeSection extends StatelessWidget {
     return _Section(
       title: 'Mode',
       // TZ: the rating stands right after the word Mode, in its own colour.
-      badge: category == null ? null : _ModeBadge(category: category),
+      badge: category == null ? null : ModeBadge(category: category),
       child: Column(
         children: [
           _InfoRow(
@@ -461,8 +399,8 @@ class _ModeSection extends StatelessWidget {
   }
 }
 
-class _ModeBadge extends StatelessWidget {
-  const _ModeBadge({required this.category});
+class ModeBadge extends StatelessWidget {
+  const ModeBadge({super.key, required this.category});
 
   final String category;
 
