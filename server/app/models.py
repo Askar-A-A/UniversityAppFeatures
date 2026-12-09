@@ -1,4 +1,6 @@
-from sqlalchemy import JSON, ForeignKey, String, text
+from datetime import datetime
+
+from sqlalchemy import JSON, DateTime, ForeignKey, String, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -7,6 +9,19 @@ from app.database import Base
 def json_list() -> Mapped[list]:
     """Колонка-список: всегда [], никогда null (так в контракте)."""
     return mapped_column(JSON, default=list, server_default=text("'[]'"))
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # email и username хранятся в нижнем регистре; unique держит сама база
+    email: Mapped[str] = mapped_column(String(254), unique=True)
+    username: Mapped[str] = mapped_column(String(30), unique=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
 
 class Country(Base):
