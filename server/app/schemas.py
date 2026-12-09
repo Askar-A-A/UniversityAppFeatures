@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 ModeCategory = Literal["smooth", "balanced", "focused"]
 
@@ -131,3 +131,29 @@ class ProgramListOut(BaseModel):
 class CatalogOptionsOut(BaseModel):
     countries: list[CountryOut]
     fields: list[FieldOut]
+
+
+# ---------- auth ----------
+
+
+class RegisterIn(BaseModel):
+    email: EmailStr
+    username: str = Field(min_length=3, max_length=30, pattern=r"^[A-Za-z0-9_]+$")
+    password: str = Field(min_length=8, max_length=128)
+
+
+class LoginIn(BaseModel):
+    email: EmailStr
+    password: str = Field(max_length=128)
+
+
+class UserOut(OrmModel):
+    id: int
+    email: str
+    username: str
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    user: UserOut
