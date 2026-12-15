@@ -1,3 +1,4 @@
+import 'package:client/features/boards/bookmark_button.dart';
 import 'package:client/features/catalog/photo_gallery.dart';
 import 'package:client/features/catalog/program.dart';
 import 'package:client/features/catalog/program_detail_screen.dart';
@@ -32,6 +33,18 @@ class ProgramCard extends StatelessWidget {
                 colors: [Colors.transparent, Color(0xDD000000)],
               ),
             ),
+          ),
+        ),
+        // Bookmark in the top right corner, on a dark circle for contrast.
+        Positioned(
+          top: 8,
+          right: 8,
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              color: Color(0x66000000),
+              shape: BoxShape.circle,
+            ),
+            child: BookmarkButton(programId: program.id, color: Colors.white),
           ),
         ),
         Positioned(

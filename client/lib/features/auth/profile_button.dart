@@ -1,5 +1,6 @@
 import 'package:client/features/auth/auth_controller.dart';
 import 'package:client/features/auth/unlock_screen.dart';
+import 'package:client/features/boards/my_boards_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Profile icon for the app bar. A guest is offered to sign in;
@@ -58,6 +59,22 @@ class ProfileSheet extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
             const SizedBox(height: 24),
+            // TZ: the way into My boards is through the profile.
+            FilledButton.icon(
+              onPressed: () {
+                // Take the navigator before the sheet (and its context) closes.
+                final navigator = Navigator.of(context);
+                navigator.pop();
+                navigator.push(
+                  MaterialPageRoute<void>(
+                    builder: (context) => const MyBoardsScreen(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.dashboard_outlined),
+              label: const Text('My boards'),
+            ),
+            const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: () async {
                 Navigator.of(context).pop();
