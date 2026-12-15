@@ -1,6 +1,7 @@
-from typing import Literal
+from datetime import datetime
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
 ModeCategory = Literal["smooth", "balanced", "focused"]
 
@@ -157,3 +158,66 @@ class TokenOut(BaseModel):
     access_token: str
     token_type: Literal["bearer"] = "bearer"
     user: UserOut
+
+
+# ---------- boards (STUB: данные в памяти сервера) ----------
+
+BoardName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+NoteText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+
+
+class BoardNameIn(BaseModel):
+    name: BoardName
+
+
+class BoardItemIn(BaseModel):
+    program_id: int
+
+
+class NoteIn(BaseModel):
+    text: NoteText
+
+
+class MemberIn(BaseModel):
+    username: str
+
+
+class MemberOut(BaseModel):
+    id: int
+    username: str
+
+
+class NoteOut(BaseModel):
+    id: int
+    author: MemberOut
+    text: str
+    created_at: datetime
+
+
+class BoardRefOut(BaseModel):
+    id: int
+    name: str
+    is_system: bool
+
+
+class BoardSummaryOut(BoardRefOut):
+    item_count: int
+    covers: list[str]  # до 4 фото для коллажа
+    role: Literal["owner", "member"]
+
+
+class BoardsOut(BaseModel):
+    saved: BoardSummaryOut
+    boards: list[BoardSummaryOut]
+
+
+class BoardItemOut(BaseModel):
+    program: ProgramOut
+    added_at: datetime
+    notes: list[NoteOut]
+
+
+class BoardDetailOut(BoardSummaryOut):
+    owner: MemberOut
+    members: list[MemberOut]
+    items: list[BoardItemOut]
