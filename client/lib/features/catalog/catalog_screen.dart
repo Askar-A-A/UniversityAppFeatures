@@ -1,3 +1,4 @@
+import 'package:client/features/auth/profile_button.dart';
 import 'package:client/features/catalog/catalog_api.dart';
 import 'package:client/features/catalog/catalog_query.dart';
 import 'package:client/features/catalog/filters_sheet.dart';
@@ -205,6 +206,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
             onPressed: _openSorting,
             icon: const Icon(Icons.sort),
           ),
+          const ProfileButton(),
         ],
       ),
       body: Column(

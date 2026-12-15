@@ -6,12 +6,17 @@ import 'package:client/features/catalog/program_detail_screen.dart';
 import 'package:client/features/start/choice_sheet.dart';
 import 'package:client/features/start/start_screen.dart';
 import 'package:client/main.dart';
+import 'package:client/features/auth/auth_controller.dart';
+
+import 'fakes.dart';
 
 void main() {
   testWidgets('Start screen shows name, subtitle and slogan', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(
+      MyApp(auth: AuthController(tokens: FakeTokenStorage())),
+    );
 
     expect(find.text('PLGRM'), findsOneWidget);
     expect(find.text('university selection platform'), findsOneWidget);
@@ -19,7 +24,9 @@ void main() {
   });
 
   testWidgets('Show options opens the catalog', (WidgetTester tester) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(
+      MyApp(auth: AuthController(tokens: FakeTokenStorage())),
+    );
 
     await tester.tap(find.text('Show options'));
     await tester.pump(); // start the page transition
