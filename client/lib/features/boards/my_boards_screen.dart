@@ -1,8 +1,10 @@
 import 'package:client/features/auth/profile_button.dart';
 import 'package:client/features/boards/board_models.dart';
+import 'package:client/features/boards/board_screen.dart';
 import 'package:client/features/boards/boards_api.dart';
 import 'package:client/features/boards/new_board_dialog.dart';
 import 'package:client/features/boards/saved_programs.dart';
+import 'package:client/features/catalog/catalog_screen.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
@@ -89,6 +91,16 @@ class _MyBoardsScreenState extends State<MyBoardsScreen> {
   void _replace(Boards boards, BoardSummary updated) {
     final i = boards.boards.indexWhere((b) => b.id == updated.id);
     if (i >= 0) boards.boards[i] = updated;
+  }
+
+  /// Opens a board; reloads the list afterwards (counts may have changed).
+  Future<void> _open(BoardSummary board) async {
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (context) => BoardScreen(boardId: board.id, title: board.name),
+      ),
+    );
+    if (mounted) _load();
   }
 
   Future<void> _create() async {
@@ -221,7 +233,12 @@ class _MyBoardsScreenState extends State<MyBoardsScreen> {
           if (_busy) const SliverToBoxAdapter(child: LinearProgressIndicator()),
           SliverPadding(
             padding: const EdgeInsets.all(16),
-            sliver: SliverToBoxAdapter(child: _SavedBlock(saved: boards.saved)),
+            sliver: SliverToBoxAdapter(
+              child: _SavedBlock(
+                saved: boards.saved,
+                onOpen: () => _open(boards.saved),
+              ),
+            ),
           ),
           const SliverPadding(
             padding: EdgeInsets.symmetric(horizontal: 16),
@@ -250,6 +267,7 @@ class _MyBoardsScreenState extends State<MyBoardsScreen> {
                 for (final board in boards.boards)
                   _BoardTile(
                     board: board,
+                    onOpen: () => _open(board),
                     onRename: () => _rename(board),
                     onClear: () => _clear(board),
                     onDelete: () => _delete(board),
@@ -265,9 +283,10 @@ class _MyBoardsScreenState extends State<MyBoardsScreen> {
 
 /// Saved: count + collage, or the empty state with "Explore universities".
 class _SavedBlock extends StatelessWidget {
-  const _SavedBlock({required this.saved});
+  const _SavedBlock({required this.saved, required this.onOpen});
 
   final BoardSummary saved;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -275,41 +294,43 @@ class _SavedBlock extends StatelessWidget {
     final empty = saved.itemCount == 0;
     return Card(
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (!empty)
-            AspectRatio(aspectRatio: 2, child: Collage(urls: saved.covers)),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(Icons.bookmark),
-                    const SizedBox(width: 8),
-                    Text(saved.name, style: text.titleLarge),
-                    const Spacer(),
-                    Text(itemsLabel(saved.itemCount)),
+      child: InkWell(
+        onTap: empty ? null : onOpen,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!empty)
+              AspectRatio(aspectRatio: 2, child: Collage(urls: saved.covers)),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.bookmark),
+                      const SizedBox(width: 8),
+                      Text(saved.name, style: text.titleLarge),
+                      const Spacer(),
+                      Text(itemsLabel(saved.itemCount)),
+                    ],
+                  ),
+                  if (empty) ...[
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Tap the bookmark on any program to keep it here.',
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: () => exploreUniversities(context),
+                      child: const Text('Explore universities'),
+                    ),
                   ],
-                ),
-                if (empty) ...[
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Tap the bookmark on any program to keep it here.',
-                  ),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    // Back to the catalog the user came from.
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Explore universities'),
-                  ),
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -319,12 +340,14 @@ class _SavedBlock extends StatelessWidget {
 class _BoardTile extends StatelessWidget {
   const _BoardTile({
     required this.board,
+    required this.onOpen,
     required this.onRename,
     required this.onClear,
     required this.onDelete,
   });
 
   final BoardSummary board;
+  final VoidCallback onOpen;
   final VoidCallback onRename;
   final VoidCallback onClear;
   final VoidCallback onDelete;
@@ -337,7 +360,12 @@ class _BoardTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(child: Collage(urls: board.covers)),
+          Expanded(
+            child: InkWell(
+              onTap: onOpen,
+              child: SizedBox.expand(child: Collage(urls: board.covers)),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.only(left: 12),
             child: Row(

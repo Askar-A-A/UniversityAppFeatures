@@ -56,6 +56,8 @@ class _StartScreenState extends State<StartScreen> {
   void _showOptions() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
+        // named, so "Explore universities" can come back to it
+        settings: const RouteSettings(name: CatalogScreen.routeName),
         builder: (context) =>
             CatalogScreen(countries: _countries, fields: _fields),
       ),

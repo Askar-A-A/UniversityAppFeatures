@@ -163,6 +163,65 @@ class BoardDetail extends BoardSummary {
   /// Compare needs at least two programs (TZ).
   bool get canCompare => items.length >= 2;
 
+  /// A copy with some parts replaced. Screens change a board through these,
+  /// so they can update at once from the server's short answers.
+  BoardDetail copyWith({
+    String? name,
+    List<Member>? members,
+    List<BoardItem>? items,
+  }) {
+    final newItems = items ?? this.items;
+    return BoardDetail(
+      id: id,
+      name: name ?? this.name,
+      isSystem: isSystem,
+      itemCount: newItems.length,
+      covers: covers,
+      role: role,
+      owner: owner,
+      members: members ?? this.members,
+      items: newItems,
+    );
+  }
+
+  BoardDetail copyWithName(String name) => copyWith(name: name);
+
+  BoardDetail withoutProgram(int programId) => copyWith(
+    items: [
+      for (final item in items)
+        if (item.program.id != programId) item,
+    ],
+  );
+
+  BoardDetail withNote(int programId, Note note) => copyWith(
+    items: [
+      for (final item in items)
+        item.program.id == programId
+            ? BoardItem(
+                program: item.program,
+                addedAt: item.addedAt,
+                notes: [...item.notes, note],
+              )
+            : item,
+    ],
+  );
+
+  BoardDetail withoutNote(int programId, int noteId) => copyWith(
+    items: [
+      for (final item in items)
+        item.program.id == programId
+            ? BoardItem(
+                program: item.program,
+                addedAt: item.addedAt,
+                notes: [
+                  for (final n in item.notes)
+                    if (n.id != noteId) n,
+                ],
+              )
+            : item,
+    ],
+  );
+
   factory BoardDetail.fromJson(Map<String, dynamic> json) {
     final summary = BoardSummary.fromJson(json);
     return BoardDetail(
