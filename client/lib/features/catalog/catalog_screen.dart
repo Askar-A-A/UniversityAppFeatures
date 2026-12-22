@@ -18,6 +18,8 @@ class CatalogScreen extends StatefulWidget {
     this.fields = const [],
   });
 
+  static const routeName = 'catalog';
+
   /// Chosen on the start screen. Empty = all.
   final List<Choice> countries;
   final List<Choice> fields;
@@ -299,6 +301,14 @@ class _CatalogScreenState extends State<CatalogScreen> {
       },
     );
   }
+}
+
+/// "Explore universities": back to the catalog from boards, however many
+/// screens are open on top of it (or to the start screen if there is none).
+void exploreUniversities(BuildContext context) {
+  Navigator.of(context).popUntil(
+    (route) => route.settings.name == CatalogScreen.routeName || route.isFirst,
+  );
 }
 
 /// "3 options · 2 universities", "1 option · 1 university".

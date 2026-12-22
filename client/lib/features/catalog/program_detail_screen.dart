@@ -1,3 +1,5 @@
+import 'package:client/features/boards/bookmark_button.dart';
+import 'package:client/features/boards/save_to_board_sheet.dart';
 import 'package:client/features/catalog/catalog_api.dart';
 import 'package:client/features/catalog/photo_gallery.dart';
 import 'package:client/features/catalog/program.dart';
@@ -59,7 +61,11 @@ class _ProgramDetailScreenState extends State<ProgramDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(
+        actions: [
+          BookmarkButton(programId: widget.programId, loadStatus: true),
+        ],
+      ),
       body: FutureBuilder<ProgramDetail>(
         future: _detailFuture,
         builder: (context, snapshot) {
@@ -540,6 +546,12 @@ class _Actions extends StatelessWidget {
           FilledButton(
             onPressed: isLast ? onBackToResults : onNext,
             child: Text(isLast ? 'Back to results' : 'Next university'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () => saveToBoard(context, detail.id),
+            icon: const Icon(Icons.dashboard_customize_outlined),
+            label: const Text('Save to board'),
           ),
           const SizedBox(height: 8),
           Row(

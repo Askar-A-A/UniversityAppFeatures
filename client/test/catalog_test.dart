@@ -5,7 +5,6 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:client/features/auth/auth_controller.dart';
 import 'package:client/features/catalog/catalog_query.dart';
 import 'package:client/features/catalog/catalog_screen.dart';
 import 'package:client/features/catalog/filters_sheet.dart';
@@ -105,10 +104,7 @@ void main() {
 
     await http.runWithClient(() async {
       await tester.pumpWidget(
-        AuthScope(
-          controller: AuthController(tokens: FakeTokenStorage()),
-          child: const MaterialApp(home: CatalogScreen()),
-        ),
+        withScopes(const MaterialApp(home: CatalogScreen())),
       );
       await tester.pumpAndSettle();
       expect(find.text('25 options · 25 universities'), findsOneWidget);
