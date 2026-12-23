@@ -221,3 +221,9 @@ class BoardDetailOut(BoardSummaryOut):
     owner: MemberOut
     members: list[MemberOut]
     items: list[BoardItemOut]
+
+
+class CompareOut(BaseModel):
+    board_id: int
+    # в том порядке, в каком запрошены: порядок колонок не меняется
+    programs: list[ProgramDetailOut]

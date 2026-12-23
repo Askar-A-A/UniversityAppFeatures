@@ -6,10 +6,10 @@
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
 from app.models import Board, BoardItem, BoardMember, BoardNote, Photo, Program, User
@@ -22,6 +22,7 @@ from app.schemas import (
     BoardRefOut,
     BoardsOut,
     BoardSummaryOut,
+    CompareOut,
     MemberIn,
     MemberOut,
     NoteIn,
@@ -487,6 +488,42 @@ def remove_member(
     )
     db.commit()
     return Response(status_code=204)
+
+
+# ---------- сравнение ----------
+
+
+@router.get("/boards/{board_id}/compare", response_model=CompareOut)
+def compare_programs(
+    board_id: int,
+    program_ids: list[int] = Query(min_length=2, max_length=3),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Полные карточки 2-3 программ с ЭТОЙ доски, в порядке запроса.
+    Сравнивать может и владелец, и приглашённый."""
+    board = _get_board(db, board_id, user)
+    if len(set(program_ids)) != len(program_ids):
+        raise HTTPException(400, "Choose different programs")
+
+    on_board = set(
+        db.scalars(
+            select(BoardItem.program_id).where(
+                BoardItem.board_id == board.id,
+                BoardItem.program_id.in_(program_ids),
+            )
+        )
+    )
+    if on_board != set(program_ids):
+        raise HTTPException(404, "Program is not on this board")
+
+    stmt = (
+        select(Program)
+        .where(Program.id.in_(program_ids))
+        .options(*LOAD, selectinload(Program.admission))
+    )
+    programs = {p.id: p for p in db.scalars(stmt)}
+    return {"board_id": board.id, "programs": [programs[i] for i in program_ids]}
 
 
 # ---------- PDF ----------
