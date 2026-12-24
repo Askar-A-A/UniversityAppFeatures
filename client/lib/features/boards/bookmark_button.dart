@@ -10,19 +10,10 @@ import 'package:material_ui/material_ui.dart';
 /// filled bookmark offers to remove it. A guest is asked to sign in first,
 /// and the save then finishes by itself (TZ).
 class BookmarkButton extends StatefulWidget {
-  const BookmarkButton({
-    super.key,
-    required this.programId,
-    this.color,
-    this.loadStatus = false,
-  });
+  const BookmarkButton({super.key, required this.programId, this.color});
 
   final int programId;
   final Color? color;
-
-  /// Ask the server whether the program is saved (the full card does;
-  /// the catalog would need one request per card, so it does not).
-  final bool loadStatus;
 
   @override
   State<BookmarkButton> createState() => _BookmarkButtonState();
@@ -33,12 +24,11 @@ class _BookmarkButtonState extends State<BookmarkButton> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Runs at start and again after sign-in (AuthScope changes).
-    if (widget.loadStatus && AuthScope.of(context).isSignedIn) {
+    // Every card asks, but SavedPrograms sends GET /saved/ids only once.
+    if (AuthScope.of(context).isSignedIn) {
       final saved = BoardsScope.read(context);
       // After this frame: changing state in the middle of a build is an error.
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => saved.load(widget.programId),
-      );
+      WidgetsBinding.instance.addPostFrameCallback((_) => saved.loadAll());
     }
   }
 

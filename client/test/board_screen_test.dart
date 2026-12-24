@@ -193,6 +193,9 @@ void main() {
       await open(tester);
       expect(find.widgetWithText(OutlinedButton, 'Invite'), findsNothing);
       expect(find.byTooltip('Delete note'), findsNothing); // alice's note
+      // only the owner adds and removes programs (the server answers 403)
+      expect(find.byTooltip('Remove from board'), findsNothing);
+      expect(find.text('Add note'), findsNWidgets(2)); // notes are allowed
 
       await tester.tap(find.byTooltip('Board menu'));
       await tester.pumpAndSettle();
@@ -206,6 +209,13 @@ void main() {
       await open(tester);
       await tester.tap(find.widgetWithText(OutlinedButton, 'Invite'));
       await tester.pumpAndSettle();
+
+      // one letter: no request, just a hint (the server needs 2)
+      await tester.enterText(find.byType(TextField), 'a');
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(find.text('Type at least 2 letters.'), findsOneWidget);
+      expect(calls, isNot(contains('GET /users/search')));
 
       await tester.enterText(find.byType(TextField), 'al');
       await tester.pump(const Duration(milliseconds: 500)); // the pause

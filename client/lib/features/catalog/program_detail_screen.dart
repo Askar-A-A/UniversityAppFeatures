@@ -61,11 +61,7 @@ class _ProgramDetailScreenState extends State<ProgramDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        actions: [
-          BookmarkButton(programId: widget.programId, loadStatus: true),
-        ],
-      ),
+      appBar: AppBar(actions: [BookmarkButton(programId: widget.programId)]),
       body: FutureBuilder<ProgramDetail>(
         future: _detailFuture,
         builder: (context, snapshot) {

@@ -54,6 +54,7 @@ void main() {
       }(),
       'PUT /saved/7' || 'DELETE /saved/7' => reply(summary, 200),
       'GET /programs/1/boards' => reply(fixture('program_boards.json'), 200),
+      'GET /saved/ids' => reply('[1, 2, 7]', 200),
       'GET /boards/2' ||
       'POST /boards/2/items' ||
       'DELETE /boards/2/items/1' => reply(fixture('board_2.json'), 200),
@@ -82,6 +83,7 @@ void main() {
         'Saved',
         'Budget picks',
       ]);
+      expect(await api.savedIds(), {1, 2, 7});
       expect((await api.fetchBoard(2)).items, hasLength(2));
       await api.addItem(2, 1);
       await api.removeItem(2, 1);
@@ -96,6 +98,7 @@ void main() {
       'PUT /saved/7',
       'DELETE /saved/7',
       'GET /programs/1/boards',
+      'GET /saved/ids',
       'GET /boards/2',
       'POST /boards/2/items',
       'DELETE /boards/2/items/1',
@@ -104,7 +107,7 @@ void main() {
       'DELETE /boards/2/members/5',
       'POST /boards',
     ]);
-    expect(bodies[5], {'program_id': 1});
+    expect(bodies[6], {'program_id': 1});
     expect(bodies.last, {'name': 'Dream list'});
   });
 

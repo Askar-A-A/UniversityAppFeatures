@@ -1,6 +1,8 @@
 import 'package:client/features/auth/auth_controller.dart';
 import 'package:client/features/boards/board_models.dart';
 import 'package:client/features/boards/boards_api.dart';
+import 'package:client/features/boards/compare_screen.dart';
+import 'package:client/features/boards/compare_sheet.dart';
 import 'package:client/features/boards/invite_sheet.dart';
 import 'package:client/features/boards/new_board_dialog.dart';
 import 'package:client/features/boards/saved_programs.dart';
@@ -192,9 +194,25 @@ class _BoardScreenState extends State<BoardScreen> {
     SharePlus.instance.share(ShareParams(text: boardShareText(board)));
   }
 
-  void _compare() {
-    // Section D: the compare screen is not made yet.
-    _show(ScaffoldMessenger.of(context), 'Compare is coming soon');
+  /// Pick 2–3 programs in the sheet, then open them in columns.
+  /// Back on the compare screen returns here, to the same board.
+  Future<void> _compare() async {
+    final board = _board!;
+    final ids = await showModalBottomSheet<List<int>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => CompareSheet(board: board),
+    );
+    if (ids == null || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => CompareScreen(
+          boardId: board.id,
+          boardName: board.name,
+          programIds: ids,
+        ),
+      ),
+    );
   }
 
   void _pdf() {
@@ -367,7 +385,8 @@ class _BoardScreenState extends State<BoardScreen> {
               item: item,
               canDeleteNote: (note) => note.author.id == myId || board.isOwner,
               onOpen: () => _open(item.program),
-              onRemove: () => _remove(item.program),
+              // the server lets only the owner add or remove programs
+              onRemove: board.isOwner ? () => _remove(item.program) : null,
               onAddNote: () => _addNote(item.program),
               onDeleteNote: (note) => _deleteNote(item.program, note),
             ),
@@ -529,7 +548,9 @@ class _ItemCard extends StatelessWidget {
   final BoardItem item;
   final bool Function(Note note) canDeleteNote;
   final VoidCallback onOpen;
-  final VoidCallback onRemove;
+
+  /// null for a member: no remove button.
+  final VoidCallback? onRemove;
   final VoidCallback onAddNote;
   final void Function(Note note) onDeleteNote;
 
@@ -577,11 +598,12 @@ class _ItemCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Remove from board',
-                  onPressed: onRemove,
-                  icon: const Icon(Icons.close),
-                ),
+                if (onRemove != null)
+                  IconButton(
+                    tooltip: 'Remove from board',
+                    onPressed: onRemove,
+                    icon: const Icon(Icons.close),
+                  ),
               ],
             ),
           ),

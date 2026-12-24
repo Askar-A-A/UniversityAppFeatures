@@ -56,7 +56,8 @@ class _InviteSheetState extends State<InviteSheet> {
       _query = q;
       _error = null;
     });
-    if (q.isEmpty) {
+    // The server searches from 2 letters (a hint is shown instead).
+    if (q.length < 2) {
       setState(() => _found = const []);
       return;
     }
@@ -130,7 +131,7 @@ class _InviteSheetState extends State<InviteSheet> {
                 ),
               ),
               const SizedBox(height: 4),
-              const Text('Invited people can add programs and notes.'),
+              const Text('Invited people see the board and can add notes.'),
               const SizedBox(height: 12),
               TextField(
                 autofocus: true,
@@ -159,7 +160,12 @@ class _InviteSheetState extends State<InviteSheet> {
                     ),
                   ),
                 ),
-              if (_query.isNotEmpty && !_searching && _found.isEmpty)
+              if (_query.length == 1)
+                const Padding(
+                  padding: EdgeInsets.only(top: 12),
+                  child: Text('Type at least 2 letters.'),
+                )
+              else if (_query.isNotEmpty && !_searching && _found.isEmpty)
                 const Padding(
                   padding: EdgeInsets.only(top: 12),
                   child: Text('Nobody found.'),

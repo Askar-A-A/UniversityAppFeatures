@@ -90,6 +90,8 @@ void main() {
       await openSheet(tester);
 
       expect(find.text('For parents'), findsOneWidget);
+      // someone else's board: only its owner may add programs
+      expect(find.text('Shared with me'), findsNothing);
       // Already on "Budget picks": ticked and not tappable.
       expect(find.textContaining('already here'), findsOneWidget);
       expect(find.byIcon(Icons.check), findsOneWidget);

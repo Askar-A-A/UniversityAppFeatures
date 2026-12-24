@@ -51,16 +51,21 @@ void main() {
           return reply(savedJson, 200);
         case 'GET /programs/7/boards':
           return reply(saved ? fixture('program_boards.json') : '[]', 200);
+        case 'GET /saved/ids':
+          return reply(saved ? '[3, 7]' : '[3]', 200);
       }
       return reply('{"detail":"unexpected"}', 500);
     });
   });
 
-  Widget screen(AuthController auth, {bool loadStatus = false}) => withScopes(
+  Widget screen(AuthController auth, {int buttons = 1}) => withScopes(
     MaterialApp(
       home: Scaffold(
         appBar: AppBar(
-          actions: [BookmarkButton(programId: 7, loadStatus: loadStatus)],
+          actions: [
+            for (var i = 0; i < buttons; i++)
+              const BookmarkButton(programId: 7),
+          ],
         ),
       ),
     ),
@@ -144,22 +149,23 @@ void main() {
     }, () => server);
   });
 
-  testWidgets('The full card asks whether the program is saved', (
+  testWidgets('All saved ids come with one request, cleared on sign-out', (
     tester,
   ) async {
     saved = true;
     await http.runWithClient(() async {
       final auth = AuthController(tokens: FakeTokenStorage('good'));
       await auth.restore();
-      await tester.pumpWidget(screen(auth, loadStatus: true));
+      // three cards of the same program, like a catalog page
+      await tester.pumpWidget(screen(auth, buttons: 3));
       await tester.pumpAndSettle();
 
-      expect(calls, contains('GET /programs/7/boards'));
-      expect(find.byIcon(Icons.bookmark), findsOneWidget);
+      expect(calls.where((c) => c == 'GET /saved/ids'), hasLength(1));
+      expect(find.byIcon(Icons.bookmark), findsNWidgets(3));
 
       await auth.signOut(); // another user must not see it
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.bookmark_border), findsOneWidget);
+      expect(find.byIcon(Icons.bookmark_border), findsNWidgets(3));
     }, () => server);
   });
 }

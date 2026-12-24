@@ -5,6 +5,7 @@ import 'package:client/core/http_helpers.dart';
 import 'package:client/features/auth/auth_controller.dart';
 import 'package:client/features/boards/board_models.dart';
 import 'package:client/features/catalog/catalog_api.dart' show baseUrl;
+import 'package:client/features/catalog/program_detail.dart';
 
 /// A boards problem the user should see ("Board not found"...).
 class BoardsException implements Exception {
@@ -52,6 +53,11 @@ class BoardsApi {
   /// DELETE /saved/{id}: remove the bookmark. Returns the updated Saved.
   Future<BoardSummary> unsave(int programId) async =>
       BoardSummary.fromJson(await _send('DELETE', '/saved/$programId'));
+
+  /// GET /saved/ids: every bookmarked program in one request.
+  Future<Set<int>> savedIds() async => {
+    for (final id in await _send('GET', '/saved/ids') as List) id as int,
+  };
 
   /// GET /programs/{id}/boards: where this program is saved.
   /// Empty = not saved anywhere.
@@ -136,15 +142,35 @@ class BoardsApi {
   Future<void> removeMember(int boardId, int memberId) =>
       _send('DELETE', '/boards/$boardId/members/$memberId', ok: 204);
 
+  // ---------- Compare ----------
+
+  /// GET /boards/{id}/compare: full cards of 2–3 programs of this board,
+  /// in the same order as [programIds] (the columns keep their place).
+  Future<List<ProgramDetail>> compare(int boardId, List<int> programIds) async {
+    final json = await _send(
+      'GET',
+      '/boards/$boardId/compare',
+      // ?program_ids=1&program_ids=2: a list makes the key repeat
+      query: {
+        'program_ids': [for (final id in programIds) '$id'],
+      },
+    );
+    return [
+      for (final p in (json as Map<String, dynamic>)['programs'] as List)
+        ProgramDetail.fromJson(p as Map<String, dynamic>),
+    ];
+  }
+
   // ---------- One place for every request ----------
 
   /// Sends a request with the token and returns the JSON answer
   /// (null for 204 "No Content"). [ok] is the expected success code.
+  /// A [query] value is a String or a list of Strings.
   Future<dynamic> _send(
     String method,
     String path, {
     Map<String, Object?>? body,
-    Map<String, String>? query,
+    Map<String, Object>? query,
     int ok = 200,
   }) async {
     final token = _auth.token;

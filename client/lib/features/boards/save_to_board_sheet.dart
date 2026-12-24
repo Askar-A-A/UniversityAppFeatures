@@ -56,7 +56,11 @@ class _SaveToBoardSheetState extends State<SaveToBoardSheet> {
       api.boardsWithProgram(widget.programId),
     ).wait;
     return _SheetData(
-      boards: boards.boards,
+      // Only the owner may add programs: boards shared with me are left out.
+      boards: [
+        for (final b in boards.boards)
+          if (b.isOwner) b,
+      ],
       holdingIds: {for (final b in holding) b.id},
     );
   }

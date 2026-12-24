@@ -6,8 +6,8 @@ import 'package:material_ui/material_ui.dart';
 /// Which programs are bookmarked, shared by every screen, so the catalog
 /// card and the full card always show the same bookmark (TZ).
 ///
-/// The server has no "all my saved ids" request yet, so a status is known
-/// only after we saved/unsaved the program or asked about it ([load]).
+/// All saved ids come with one request ([loadAll], GET /saved/ids);
+/// saving and unsaving then update them here without asking again.
 class SavedPrograms extends ChangeNotifier {
   SavedPrograms(this.api, this._auth) {
     _auth.addListener(_onAuthChanged);
@@ -16,30 +16,38 @@ class SavedPrograms extends ChangeNotifier {
   final BoardsApi api;
   final AuthController _auth;
 
-  /// programId -> saved or not. No entry = unknown.
+  /// Saved ids from the server; null until [loadAll] finished.
+  Set<int>? _ids;
+  bool _loading = false;
+
+  /// Changes made on this phone after (or while) loading: they win.
   final Map<int, bool> _status = {};
 
   /// Programs with a request in flight: a second tap must do nothing.
   final Set<int> _busy = {};
 
   /// true / false, or null when unknown.
-  bool? isSaved(int programId) => _status[programId];
+  bool? isSaved(int programId) =>
+      _status[programId] ?? _ids?.contains(programId);
 
   bool isBusy(int programId) => _busy.contains(programId);
 
-  /// Asks the server once whether the program is saved anywhere.
-  /// Errors are ignored: the bookmark just stays empty.
-  Future<void> load(int programId) async {
-    if (!_auth.isSignedIn || _status.containsKey(programId)) return;
-    if (_busy.contains(programId)) return;
+  /// Loads every saved id once per sign-in. Every bookmark calls it, but
+  /// only the first call sends the request. Errors are ignored: the
+  /// bookmarks stay empty and the next screen tries again.
+  Future<void> loadAll() async {
+    if (!_auth.isSignedIn || _ids != null || _loading) return;
+    _loading = true;
     try {
-      final boards = await _run(
-        programId,
-        () => api.boardsWithProgram(programId),
-      );
-      _status[programId] = boards.isNotEmpty;
+      final ids = await api.savedIds();
+      // Signed out while waiting: these ids belong to nobody now.
+      if (!_auth.isSignedIn) return;
+      _ids = ids;
       notifyListeners();
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      _loading = false;
+    }
   }
 
   Future<void> save(int programId) async {
@@ -91,8 +99,9 @@ class SavedPrograms extends ChangeNotifier {
 
   void _onAuthChanged() {
     // Another user (or a guest) must not see the previous user's bookmarks.
-    if (!_auth.isSignedIn && _status.isNotEmpty) {
+    if (!_auth.isSignedIn && (_status.isNotEmpty || _ids != null)) {
       _status.clear();
+      _ids = null;
       notifyListeners();
     }
   }
